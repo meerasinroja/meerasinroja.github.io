@@ -9,6 +9,13 @@
     vid = localStorage.getItem("ms_vid");
     if (!vid) { vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("ms_vid", vid); }
   } catch (e) { vid = "anon"; }
+  // Whose visit this is, when they came from one of her emails: the email link carries ?bh=<tag> (2 Dec 2026, names of who looked).
+  var who = "";
+  try {
+    var P1 = new URLSearchParams(location.search), b = (P1.get("bh") || "").replace(/[^a-z0-9]/gi, "").slice(0, 32);
+    if (b) { localStorage.setItem("ms_who", b); P1.delete("bh"); history.replaceState(null, "", location.pathname + (P1.toString() ? "?" + P1.toString() : "") + location.hash); }
+    who = localStorage.getItem("ms_who") || "";
+  } catch (e) {}
 
   // Her own browsers never count as brand views: opening any page once with ?me=1 (or the
   // ?heat=1 heat-map view) marks this browser as the owner and it stops reporting for good.
@@ -33,7 +40,7 @@
   function flush() {
     if (flushT) { clearTimeout(flushT); flushT = null; }
     if (!q.length) return;
-    var payload = JSON.stringify({ slug: SLUG, vid: vid, events: q.splice(0, 300) });
+    var payload = JSON.stringify({ slug: SLUG, vid: vid, who: who, events: q.splice(0, 300) });
     var sent = false;
     try { sent = navigator.sendBeacon(API + "/api/page-analytics", new Blob([payload], { type: "text/plain" })); } catch (e) {}
     if (!sent) { try { fetch(API + "/api/page-analytics", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: payload, keepalive: true }); } catch (e) {} }
